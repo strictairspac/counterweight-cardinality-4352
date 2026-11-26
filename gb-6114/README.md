@@ -43,6 +43,14 @@ docker compose up -d --build --wait
 
 选用「counterweights-2411-calibration.json」对应的演示资料，保存一份复演资料，再以默认参数 2 提交。worker 保存结果摘要、业务明细和 SHA-256。复核员登录后在「复检容量证明」签署。
 
+## 交接班对账包
+
+左侧「交接班对账包」（hash 路由 `#packages`）可把多个执行批次加入同一份草稿。queued、failed 批次也允许保留在草稿中，页面会逐批列出阻塞原因；每个成功批次按复检组合展示实测件数、独立估算、联合估算，以及「实测 − 估算」差额和绝对差额合计。
+
+只有草稿中的批次全部为 done 且有结果时，`POST /packages/{id}/issue` 才会出证。正式件快照、SHA-256、出证人和时间持久化在 `reconciliation_packages.certificate`；`official_run_allocations.run_id` 主键保证并发出证时一个执行批次只能归入一份正式件。冲突请求返回 `409 run_already_certified`，落选包仍为草稿，可移除/更换批次后再次出证，未占用批次也可另建交接包。
+
+出证响应丢失后重复调用 issue 是幂等的，已出证包返回原记录；`GET /packages/{id}/export` 始终下载数据库中保存的原始证书快照。若恢复到 `issuing` 中间状态，`POST /packages/{id}/recover` 会在已有证书时复原正式件，否则释放占用并退回草稿。operator、reviewer 可维护草稿和出证，viewer 可查看、下载。
+
 ## 开发说明
 
 | 部分 | 实现 |

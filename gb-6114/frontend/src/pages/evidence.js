@@ -23,7 +23,8 @@ export async function evidencePage(config, user, route) {
   const runs = (await api.runs()).filter(item => item.status === "done");
   const run = route.id ? await api.run(route.id) : runs[0];
   if (!run?.result) return el("div", {class: "page"},
-    pageHeading(config.modules[3], null), empty("成功执行一个批次后可以查看、签核和下载证据。"),
+    pageHeading(config.modules[3], null, el("a", {class: "button", href: "#packages", "data-testid": "open-packages-empty"}, "交接班对账包")),
+    empty("成功执行一个批次后可以查看、签核和下载证据。"),
     el("a", {href: "#runs"}, config.modules[2]));
 
   const review = await api.review(run.id);
@@ -42,11 +43,14 @@ export async function evidencePage(config, user, route) {
   const signing = el("div", {});
   signing.append(review ? signature(review) : user.role === "reviewer" ?
     reviewForm(run.id, data => signing.replaceChildren(signature(data))) : empty("待复核员签署。"));
+  const actions = el("div", {class: "heading-actions"},
+    el("a", {class: "button quiet-link", href: "#packages", "data-testid": "open-packages"}, "交接班对账包"),
+    button);
   const options = el("select", {"aria-label": "选择已完成的批次", onchange: event => {
     location.hash = `evidence/${event.target.value}`;
   }}, runs.map(item => el("option", {value: item.id, selected: item.id === run.id}, `#${item.id} ${item.case_title}`)));
   return el("div", {class: "page evidence"},
-    pageHeading(config.modules[3], run.case_title, button),
+    pageHeading(config.modules[3], run.case_title, actions),
     issue, options,
     el("section", {class: "feature evidence-summary"}, el("div", {}, el("h2", {}, "批次判定"), el("p", {}, run.result.summary)),
       el("details", {}, el("summary", {}, "证据摘要"), el("code", {}, run.digest))),
